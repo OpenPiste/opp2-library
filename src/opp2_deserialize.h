@@ -567,6 +567,7 @@ public:
         detail::copyStr(root["poule"].as<const char*>(), out.poule);
         out.match_num  = root["match"].as<uint16_t>();
         out.round      = root["round"].as<uint8_t>();
+        out.periods    = root["periods"].is<uint8_t>() ? root["periods"].as<uint8_t>() : (uint8_t)0;
 
         if (root["scheduled"].is<const char*>()) {
             detail::copyStr(root["scheduled"].as<const char*>(), out.scheduled);

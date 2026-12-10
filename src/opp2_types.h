@@ -579,6 +579,7 @@ struct Match {
     uint8_t   round      = 1;
 
     // Optional
+    uint8_t periods        = 0;   ///< Number of periods in the bout; 0 = not given (receiver derives it)
     char scheduled[8]      = {};  ///< "HH:MM"
     bool scheduled_present = false;
 };

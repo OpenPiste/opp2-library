@@ -255,6 +255,26 @@ TEST_CASE("deserialize video_review: full call history") {
 
 // ── forward compatibility ─────────────────────────────────────────────────────
 
+TEST_CASE("deserialize match: periods present") {
+    const char* json = "{\"protocol\":\"OPP2\",\"version\":\"1.0\",\"seq\":1,"
+        "\"weapon\":\"S\",\"type\":\"T\",\"competition\":\"c\",\"phase_type\":\"DE\","
+        "\"phase\":\"1\",\"poule\":\"A\",\"match\":1,\"round\":2,\"periods\":6}";
+    Match out;
+    REQUIRE(Deserializer::deserialize(json, strlen(json), out) == DeserializeError::OK);
+    CHECK(out.round == 2);
+    CHECK(out.periods == 6);
+}
+
+TEST_CASE("deserialize match: periods absent means 0 (not given)") {
+    const char* json = "{\"protocol\":\"OPP2\",\"version\":\"1.0\",\"seq\":1,"
+        "\"weapon\":\"E\",\"type\":\"I\",\"competition\":\"c\",\"phase_type\":\"DE\","
+        "\"phase\":\"1\",\"poule\":\"A\",\"match\":1,\"round\":1}";
+    Match out;
+    out.periods = 9;
+    REQUIRE(Deserializer::deserialize(json, strlen(json), out) == DeserializeError::OK);
+    CHECK(out.periods == 0);
+}
+
 TEST_CASE("deserialize: unknown apparatus state → UNKNOWN enum, no error [deserialize][forward_compat]") {
     const char* future =
         "{\"protocol\":\"OPP2\",\"version\":\"1.1\",\"seq\":1,\"state\":\"Z\"}";

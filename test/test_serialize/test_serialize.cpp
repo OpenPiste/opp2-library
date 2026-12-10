@@ -187,6 +187,30 @@ TEST_CASE("serialize match: scheduled included when present") {
     CHECK(contains(buf, "\"scheduled\":\"14:30\""));
 }
 
+TEST_CASE("serialize match: periods omitted when 0 (not given)") {
+    Match msg; msg.seq = 1;
+    msg.weapon = Weapon::EPEE; msg.type = MatchType::INDIVIDUAL;
+    strcpy(msg.competition, "test");
+    msg.phase_type = PhaseType::DE;
+    strcpy(msg.phase, "1"); strcpy(msg.poule, "A");
+    msg.match_num = 1; msg.round = 1;
+    char buf[512];
+    REQUIRE(Serializer::serialize(msg, buf, sizeof(buf)) == SerializeError::OK);
+    CHECK(!contains(buf, "\"periods\""));
+}
+
+TEST_CASE("serialize match: periods included when given") {
+    Match msg; msg.seq = 1;
+    msg.weapon = Weapon::SABRE; msg.type = MatchType::TEAM;
+    strcpy(msg.competition, "test");
+    msg.phase_type = PhaseType::DE;
+    strcpy(msg.phase, "1"); strcpy(msg.poule, "A");
+    msg.match_num = 1; msg.round = 2; msg.periods = 6;
+    char buf[512];
+    REQUIRE(Serializer::serialize(msg, buf, sizeof(buf)) == SerializeError::OK);
+    CHECK(contains(buf, "\"periods\":6"));
+}
+
 // ── medical ───────────────────────────────────────────────────────────────────
 
 TEST_CASE("serialize medical: timer fields omitted when inactive") {
