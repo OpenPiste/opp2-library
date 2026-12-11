@@ -519,16 +519,22 @@ public:
         if (!detail::parsePerson(rightObj["fencer"], out.right.fencer))
             return DeserializeError::MISSING_FIELD;
 
+        // club, club_abbr — optional, inside "fencer"; absent → empty
+        detail::copyStr(leftObj["fencer"]["club"],       out.left.club);
+        detail::copyStr(leftObj["fencer"]["club_abbr"],  out.left.club_abbr);
+        detail::copyStr(rightObj["fencer"]["club"],      out.right.club);
+        detail::copyStr(rightObj["fencer"]["club_abbr"], out.right.club_abbr);
+
         // coaches — optional
         detail::parsePerson(leftObj["coach"],  out.left.coach);
         detail::parsePerson(rightObj["coach"], out.right.coach);
 
-        // common section — both optional
+        // common section — optional
         JsonObjectConst common = root["common"].as<JsonObjectConst>();
-        if (!common.isNull()) {
-            detail::parsePerson(common["referee"],        out.referee);
-            detail::parsePerson(common["video_official"], out.video_official);
-        }
+        if (!common.isNull())
+            detail::parsePerson(common["referee"], out.referee);
+        else
+            out.referee.present = false;
 
         return DeserializeError::OK;
     }

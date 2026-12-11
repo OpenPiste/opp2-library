@@ -159,6 +159,26 @@ TEST_CASE("serialize score: UNKNOWN priority returns INVALID_ARG") {
     CHECK(Serializer::serialize(msg, buf, sizeof(buf)) == SerializeError::INVALID_ARG);
 }
 
+TEST_CASE("serialize fencers: club fields inside fencer, omitted when empty") {
+    Fencers msg; msg.seq = 1;
+    msg.left.fencer.present = true;
+    strcpy(msg.left.fencer.id, "1"); strcpy(msg.left.fencer.name, "A");
+    strcpy(msg.left.fencer.nation, "ITA");
+    strcpy(msg.left.club, "CS Roma"); strcpy(msg.left.club_abbr, "CSR");
+    msg.right.fencer.present = true;
+    strcpy(msg.right.fencer.id, "2"); strcpy(msg.right.fencer.name, "B");
+    strcpy(msg.right.fencer.nation, "FRA");
+    char buf[1024];
+    REQUIRE(Serializer::serialize(msg, buf, sizeof(buf)) == SerializeError::OK);
+    CHECK(contains(buf, "\"nation\":\"ITA\",\"club\":\"CS Roma\",\"club_abbr\":\"CSR\""));
+    CHECK(!contains(buf, "\"video_official\""));
+    CHECK(!contains(buf, "\"common\""));
+    // right side has no club
+    const char* right = strstr(buf, "\"right\"");
+    REQUIRE(right != nullptr);
+    CHECK(strstr(right, "\"club\"") == nullptr);
+}
+
 // ── match ─────────────────────────────────────────────────────────────────────
 
 TEST_CASE("serialize match: scheduled omitted when not present") {

@@ -327,7 +327,7 @@ struct ScoreState {
 };
 
 /**
- * A person (fencer, coach, referee, video official) with optional presence flag.
+ * A person (fencer, coach, referee) with optional presence flag.
  * Used wherever the spec has an optional participant identity block (Section 14).
  */
 struct Person {
@@ -345,6 +345,10 @@ struct Person {
 struct FencerSide {
     Person fencer;  ///< Mandatory
     Person coach;   ///< Optional
+    // Optional, serialized inside the "fencer" object (level2.md §15).
+    // Empty string = absent.
+    char club[64]      = {};  ///< Fencer's club name
+    char club_abbr[16] = {};  ///< Club abbreviation for space-constrained displays
 };
 
 /**
@@ -548,8 +552,9 @@ struct Fencers {
     FencerSide right;
 
     // common section
+    // (video_official was removed: officiating roster beyond the referee
+    // lives in software/record, level2.md §15/§17.)
     Person referee;        ///< Optional
-    Person video_official; ///< Optional
 };
 
 // ----------------------------------------------------------------------------

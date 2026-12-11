@@ -70,7 +70,7 @@ static const size_t JSON_SIZE_BLADE_CONTACT= 96;
 static const size_t JSON_SIZE_SCORE        = 288; // was 256 -- measured minimum on real ESP32 hardware (xtensa-esp32, ArduinoJson v6.21.6) is exactly 256, i.e. zero margin; bumped for headroom
 static const size_t JSON_SIZE_CONNECTION   = 224; // was 160 -- worst case (device+fw_version both near their 64/32-byte max) needs 192 on real ESP32 hardware; silently dropped those fields with no error
 static const size_t JSON_SIZE_STATE        = 96;
-static const size_t JSON_SIZE_FENCERS      = 640; // was 512 -- worst case (both coaches + referee + video_official, all fields at max length) needs 480 on real ESP32 hardware, i.e. ~6% margin; bumped for headroom
+static const size_t JSON_SIZE_FENCERS      = 768; // was 640 (was 512) -- measured on real ESP32 hardware (ArduinoJson v6.21.6, 2026-12-11), worst case = both fencers with club+club_abbr, both coaches, referee, all strings at max length: serialize needs 480 (strings stored by pointer), but DESERIALIZE copies strings and needs 1244 of the 2x pool (was 1280 at 640, only 36 bytes margin). 768 -> 1536 for deserialize
 static const size_t JSON_SIZE_MATCH        = 384; // was 320 (was 256) -- worst case with optional periods+scheduled and competition/phase/poule at max length measured 310 on real ESP32 hardware (ArduinoJson v6.21.6, 2026-12-10), i.e. 10 bytes margin; bumped for headroom. 256 silently dropped fields with no error
 static const size_t JSON_SIZE_UW2F         = 192; // was 160 -- measured minimum on real ESP32 hardware is 152, i.e. ~5% margin; bumped for headroom
 static const size_t JSON_SIZE_MEDICAL      = 192;
@@ -128,7 +128,7 @@ inline void writeTimeFields(JsonObject& obj,
 }
 
 /// Serialize a Person block into a JsonObject.
-/// Used by Fencers for fencer, coach, referee, video_official.
+/// Used by Fencers for fencer, coach, referee.
 inline void writePerson(JsonObject& obj, const Person& p) {
     obj["id"]     = p.id;
     obj["name"]   = p.name;
@@ -139,6 +139,8 @@ inline void writePerson(JsonObject& obj, const Person& p) {
 inline void writeFencerSide(JsonObject& sideObj, const FencerSide& side) {
     JsonObject fencerObj = sideObj["fencer"].to<JsonObject>();
     writePerson(fencerObj, side.fencer);
+    if (side.club[0])      fencerObj["club"]      = side.club;
+    if (side.club_abbr[0]) fencerObj["club_abbr"] = side.club_abbr;
     if (side.coach.present) {
         JsonObject coachObj = sideObj["coach"].to<JsonObject>();
         writePerson(coachObj, side.coach);
@@ -352,17 +354,11 @@ public:
         JsonObject right = root["right"].to<JsonObject>();
         detail::writeFencerSide(right, msg.right);
 
-        // common section — both fields optional
-        if (msg.referee.present || msg.video_official.present) {
+        // common section — optional
+        if (msg.referee.present) {
             JsonObject common = root["common"].to<JsonObject>();
-            if (msg.referee.present) {
-                JsonObject refObj = common["referee"].to<JsonObject>();
-                detail::writePerson(refObj, msg.referee);
-            }
-            if (msg.video_official.present) {
-                JsonObject voObj = common["video_official"].to<JsonObject>();
-                detail::writePerson(voObj, msg.video_official);
-            }
+            JsonObject refObj = common["referee"].to<JsonObject>();
+            detail::writePerson(refObj, msg.referee);
         }
 
         return detail::finalize(doc, buf, buf_size);

@@ -146,14 +146,45 @@ TEST_CASE("deserialize fencers: optional coach absent") {
     in.right.fencer.present = true;
     strcpy(in.right.fencer.id, "2"); strcpy(in.right.fencer.name, "B");
     strcpy(in.right.fencer.nation, "ITA");
-    // coaches absent, referee absent, video_official absent
+    // coaches absent, referee absent, clubs absent
 
     Fencers out;
     REQUIRE(roundtrip(in, out) == DeserializeError::OK);
     CHECK(out.left.coach.present       == false);
     CHECK(out.right.coach.present      == false);
     CHECK(out.referee.present          == false);
-    CHECK(out.video_official.present   == false);
+    CHECK(out.left.club[0]             == '\0');
+    CHECK(out.right.club_abbr[0]       == '\0');
+}
+
+TEST_CASE("deserialize fencers: club and club_abbr round-trip") {
+    Fencers in; in.seq = 1;
+    in.left.fencer.present = true;
+    strcpy(in.left.fencer.id, "1"); strcpy(in.left.fencer.name, "A");
+    strcpy(in.left.fencer.nation, "ITA");
+    strcpy(in.left.club, "Club Scherma Roma"); strcpy(in.left.club_abbr, "CSR");
+    in.right.fencer.present = true;
+    strcpy(in.right.fencer.id, "2"); strcpy(in.right.fencer.name, "B");
+    strcpy(in.right.fencer.nation, "FRA");
+    strcpy(in.right.club, "Cercle d'Escrime de Paris");   // no abbreviation
+
+    Fencers out;
+    strcpy(out.right.club_abbr, "OLD");   // must be cleared when absent
+    REQUIRE(roundtrip(in, out) == DeserializeError::OK);
+    CHECK(strcmp(out.left.club, "Club Scherma Roma") == 0);
+    CHECK(strcmp(out.left.club_abbr, "CSR") == 0);
+    CHECK(strcmp(out.right.club, "Cercle d'Escrime de Paris") == 0);
+    CHECK(out.right.club_abbr[0] == '\0');
+}
+
+TEST_CASE("deserialize fencers: legacy common.video_official is ignored") {
+    const char* json = "{\"protocol\":\"OPP2\",\"version\":\"1.0\",\"seq\":1,"
+        "\"left\":{\"fencer\":{\"id\":\"1\",\"name\":\"A\",\"nation\":\"FRA\"}},"
+        "\"right\":{\"fencer\":{\"id\":\"2\",\"name\":\"B\",\"nation\":\"ITA\"}},"
+        "\"common\":{\"video_official\":{\"id\":\"9\",\"name\":\"V\",\"nation\":\"GBR\"}}}";
+    Fencers out;
+    REQUIRE(Deserializer::deserialize(json, strlen(json), out) == DeserializeError::OK);
+    CHECK(out.referee.present == false);
 }
 
 TEST_CASE("deserialize fencers: coach present when serialized") {
